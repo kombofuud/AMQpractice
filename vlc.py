@@ -1,4 +1,5 @@
 import json
+import requests
 
 with open("vlcJson.json", 'r', encoding = 'utf8') as f:
     learning = json.load(f)
@@ -8,5 +9,23 @@ learning.reverse()
 with open("vlcList.m3u", "w", encoding = 'utf8') as f:
     f.write("#EXTM3U\n")
     for song in learning:
+        try:
+            url = f"https://nawdist.animemusicquiz.com/{song["audio"]}"
+            response = requests.head(url, timeout=5.0)
+            status = response.status_code
+            if not 200 <= status < 300:
+                url = f"https://nawdist.animemusicquiz.com/{song["video480"]}"
+                response = requests.head(url, timeout=5.0)
+                status = response.status_code
+                if not 200 <= status < 300:
+                    url = f"https://nawdist.animemusicquiz.com/{song["video720"]}"
+                    response = requests.head(url, timeout=5.0)
+                    status = response.status_code
+        except requests.exceptions.RequestException as exc:
+            print(f"networkError: {song["songName"]} from {song["animeEnglishName"]} by {song["songArtist"]}")
+            continue
+        if not 200 <= status < 300:
+            print(f"errorCode: {status}, {song["songName"]} from {song["animeEnglishName"]} by {song["songArtist"]}")
+            continue
         f.write(f"#EXTINF:-1, {song["songName"]} from {song["animeEnglishName"]} by {song["songArtist"]}\n")
-        f.write(f"https://nawdist.animemusicquiz.com/{song["audio"]}\n")
+        f.write(f"{url}\n")
