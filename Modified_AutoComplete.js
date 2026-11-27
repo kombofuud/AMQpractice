@@ -459,17 +459,19 @@ class HightLightManager {
 }
 
 if (!isNode) {
-
+    const OldAmqAwesomeplete = AmqAwesomeplete;
 	var oldProto = AmqAwesomeplete.prototype;
 	var oldEvaluate = AmqAwesomeplete.prototype.evaluate;
 
 	AmqAwesomeplete = function(input, o) {
-		oldProto.constructor.apply(this, Array.from(arguments))
+        OldAmqAwesomeplete.apply(this, arguments);
 		this.isAnimeAutocomplete = this._list.indexOf("Serial Experiments Lain") != -1;
 		if (this.isAnimeAutocomplete) this.preprocess();
 	}
 
 	AmqAwesomeplete.prototype = oldProto;
+    Object.setPrototypeOf(AmqAwesomeplete, OldAmqAwesomeplete);
+    Object.assign(AmqAwesomeplete, OldAmqAwesomeplete);
 
 	AmqAwesomeplete.prototype.preprocess = function () {
 		this.filterManager = new FilterManager(this._list.sort(this.sort), this.maxItems);
