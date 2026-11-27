@@ -68,7 +68,7 @@ const MAX_SUBSTRING_LENGTH = 10;
 /**
  * Minimum number of shortcuts to display.
  */
-const NUM_SHORTCUTS = 10;
+const NUM_SHORTCUTS = 20;
 
 /**
  * Whether or not to include shortcuts containing shorter shortcuts. (e.g. if "hi" is a shortcut, this will determine whether "his" is also a shortcut)
@@ -232,7 +232,7 @@ const getSuggestions = (search) => {
   const regex = new RegExp(createAnimeSearchRegexQuery(search), "i");
 
   const filteredList =
-    quiz.answerInput.typingInput.autoCompleteController.list.filter((anime) =>
+    autoCompleteController.list.filter((anime) =>
       regex.test(anime)
     );
 
@@ -624,8 +624,8 @@ function onlyUnique(value, index, self) {
  * Preload dropdown when spectating, so that the shortcuts are available immediately
  */
 const preloadDropdown = () => {
-  if (quiz.answerInput.typingInput.autoCompleteController.list.length === 0) {
-    quiz.answerInput.typingInput.autoCompleteController.updateList();
+  if (autoCompleteController.list.length === 0) {
+    autoCompleteController.updateList();
   }
 };
 

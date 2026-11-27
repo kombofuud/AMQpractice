@@ -381,6 +381,7 @@ function setup() {
         videoPlayer.player.on("ended", () => {
             videoPlayer.allowSeeking = true;
             videoPlayer.player.currentTime(0);
+            videoPlayer.unpauseVideo();
             /*else if(cslState == 2){
                 videoPlayer.allowSeeking = true;
                 setTimeout(() => {
