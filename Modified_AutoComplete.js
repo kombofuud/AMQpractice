@@ -478,6 +478,7 @@ if (!isNode) {
         if (options.submitOnSelect) {
             $(this.input).on("awesomplete-selectcomplete", (e) => {
                 quiz.answerInput.typingInput.submitAnswer();
+                amqdleGame.answerInput.submitAnswer();
             });
         }
 		if ((options.allowRightLeftArrows || options.allowTab || this.index == -2)) {
@@ -570,10 +571,23 @@ if (!isNode) {
 	//auto send incomplete answer
 	const proto = typeof QuizTypeAnswerInput != 'undefined' ? QuizTypeAnswerInput.prototype : AmqAwesomeplete.prototype;
 	var oldSendAnswer = proto.submitAnswer;
-
+    const hookAmqdle = setInterval(() => {
+        if (typeof amqdleGame !== "undefined" && typeof amqdleGame?.answerInput?.submitAnswer === "function") {
+            const oldAmqdleSend = amqdleGame.answerInput.submitAnswer;
+            amqdleGame.answerInput.submitAnswer = function () {
+                submitFromDropdown(1);
+                return oldAmqdleSend.apply(this, arguments);
+            };
+            clearInterval(hookAmqdle);
+        }
+    }, 500);
 	proto.submitAnswer = function () {
+        submitFromDropdown(0);
+		oldSendAnswer.apply(this, Array.from(arguments));
+    }
+    function submitFromDropdown(autocompleteControllerNumber) {
 	    try{
-			var awesome = this.autoCompleteController.awesomepleteInstance;
+			var awesome = autoCompleteController.awesomepleteInstances[autocompleteControllerNumber];
 //			if((!keyStates.ctrl || keyStates.shift) && options.enabled && awesome && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim() && awesome.suggestions.slice(1).every(s => cleanString(s.value) != cleanString(awesome.input.value)) && (awesome.suggestions.length || (!options.fuzzy.dropdown && options.fuzzy.answer))) {
 			if((!keyStates.ctrl || keyStates.shift) && options.enabled && awesome && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim()) {
                 //awesome.input.value = awesome.suggestions.length ? awesome.suggestions[0].value : awesome.filterManager.filterBy(awesome.input.value, true)[0].originalStr;
@@ -583,7 +597,6 @@ if (!isNode) {
 		} catch (ex) {
 	        console.log(ex);
 		}
-		oldSendAnswer.apply(this, Array.from(arguments));
 	}
 }
 
