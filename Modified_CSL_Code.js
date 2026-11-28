@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         AMQ Custom Kombo Games 2
+// @name         AMQ Custom Kombo Games
 // @namespace    https://github.com/kempanator
 // @version      0.117
 // @description  Play a simulated AMQ solo or multiplayer quiz with a custom song list
@@ -82,6 +82,7 @@ let searchController;
 let searchRequest = 0;
 let cslController;
 let hotkeyController;
+let printR = false;
 
 const hotkeyActions = {
     cslgWindow: {
@@ -1633,17 +1634,22 @@ async function importSongListFile() {
     // --- 7. File Name Presets (in importSongListFile()) ---
     const baseName = file.name.split("/").pop();
     if (baseName === "_quiz.json") {
+        printR = true;
         songListTableView = 2;
         songOrderType = "ascending";
         $("#cslgSongOrderSelect").val(songOrderType);
     } else if (baseName === "_practice.json") {
+        printR = false;
         songListTableView = 1;
         songOrderType = "random";
         $("#cslgSongOrderSelect").val(songOrderType);
     } else if (baseName === "_split.json") {
+        printR = false;
         songListTableView = 2;
         songOrderType = "random";
         $("#cslgSongOrderSelect").val(songOrderType);
+    } else{
+        printR = false;
     }
     changeTableSort(songListTableSort);
     createSongListTable();
@@ -4677,6 +4683,7 @@ class CslController {
         this.announcementPending = false;
         this.syncRequests = new Map();
         this.lobbyCommandIds = new Set();
+        this.missedSongNumbers = [];
     }
 
     // Install chat listeners and narrowly scoped native controls
@@ -5011,9 +5018,30 @@ class CslController {
                 fireListener("extra guess time");
                 if (session?.solo) quiz.pauseButton.updateState(1);
             },
-            result: (session, result) => this.adapter.result(session, result),
+            result: (session, result) => {
+                this.adapter.result(session, result);
+                if (!printR || !result?.players) return;
+
+                const selfResult = result.players.find(p => p.name === session.name);
+                const participated = selfResult && (!session.roundParticipants || session.roundParticipants.has(selfResult.id));
+                if (participated && !selfResult.correct) {
+                    const roundNum = result.round ?? session.round;
+                    if (!this.missedSongNumbers.includes(roundNum)) {
+                        this.missedSongNumbers.push(roundNum);
+                    }
+                }
+            },
             restore: session => this.adapter.restore(session),
-            finish: (session, ranks) => this.adapter.finish(session, ranks),
+            finish: (session, ranks) => {
+                this.adapter.finish(session, ranks);
+                if (!printR) return;
+
+                const listText = this.missedSongNumbers.length
+                ? this.missedSongNumbers.join(" ")
+                : "none";
+                sendSystemMessage(`Missed: ${listText}`);
+                this.missedSongNumbers = [];
+            },
             pause: session => fireListener(session.paused ? "quiz pause triggered" : "quiz unpause triggered", { playerName: session.host }),
             answered: (session, id, time) => fireListener("player answered", [{ answerTime: time, gamePlayerIds: [id] }]),
             sync: () => this.sync(),
