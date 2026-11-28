@@ -5039,7 +5039,7 @@ class CslController {
                 const listText = this.missedSongNumbers.length
                 ? this.missedSongNumbers.join(" ")
                 : "none";
-                sendSystemMessage(`Missed: ${listText}`);
+                gamechat.systemMessage(escapeHTML(`${this.missedSongNumbers.length} Missed: ${listText}`));
                 this.missedSongNumbers = [];
             },
             pause: session => fireListener(session.paused ? "quiz pause triggered" : "quiz unpause triggered", { playerName: session.host }),
