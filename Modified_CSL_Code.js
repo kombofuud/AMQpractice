@@ -4554,7 +4554,7 @@ class CslAmqAdapter {
             songNumber: session.round, progressBarState: { length: session.config.guessTime, played: 0 },
             onLastSong: session.round === session.config.totalSongs, multipleChoiceNames: null
         });
-        if (session?.solo) quiz.pauseButton.updateState(0);
+        if (session?.solo) {quiz.pauseButton.updateState(0); quiz.pauseButton.show();}
     }
 
     // Let AMQ perform normal auto-submit and input disabling
