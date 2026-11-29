@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Autocomplete Improvement (Kombo 1.40)
+// @name         Autocomplete Improvement (Kombo 1.43)
 // @namespace    http://tampermonkey.net/
-// @version      1.40
+// @version      1.43
 // @description  Modification of Juvian Autocomplete for people who want to want a faster version of the normal one with some QOL.
 // Modifications include: Default filters are applied, tab enabled by default and shift+tab has the reverse effect of tab. Fixed a bug where every other tab isn't registered. Ctrl+A effect occurs after submitting an answer.
 // When nothing in the dropdown is highlighted, down (or equiv) goes to the second option and up (or equiv) goes to the last option. (rather than highlighting the first option). (The first option can be submitted by pressing enter without highlighting the dropdown as in the original.)
@@ -292,15 +292,9 @@ class FilterManager {
 
 		this.addEntrySets();
 
-		//if (this.options.fuzzy.dropdown || this.options.fuzzy.answer) {
-        if (true){
-			let cleaned = this.list.map(v => cleanString(v.originalStr));
-			this.fuzzy = FuzzySet(cleaned);
-			this.reverseMapping = {}
-			this.list.forEach((v, idx) => {
-				this.reverseMapping[cleaned[idx]] = this.reverseMapping[cleaned[idx]] || []
-				this.reverseMapping[cleaned[idx]].push(v.idx)
-			});
+		// fuzzy index is expensive to build (~350ms): built lazily on first use, or earlier when the browser is idle
+		if ((this.options.fuzzy.dropdown || this.options.fuzzy.answer) && typeof requestIdleCallback === "function") {
+			requestIdleCallback(() => this.ensureFuzzy(), {timeout: 15000});
 		}
 
 		this.originalIndexResults = new Set();
@@ -334,6 +328,19 @@ class FilterManager {
 		this.entrySets.forEach(e => e.reset());
 		this.originalIndexResults.clear();
 	}
+    ensureFuzzy() {
+		if (this.fuzzy) return;
+
+		let cleaned = this.list.map(v => cleanString(v.originalStr));
+		this.fuzzy = FuzzySet(cleaned);
+		this.reverseMapping = {}
+		this.list.forEach((v, idx) => {
+			this.reverseMapping[cleaned[idx]] = this.reverseMapping[cleaned[idx]] || []
+			this.reverseMapping[cleaned[idx]].push(v.idx)
+		});
+	}
+
+
 
 	checkOldResults() {
 		this.originalIndexResults.clear();
@@ -392,6 +399,7 @@ class FilterManager {
 
 		//add fuzzy results
 		if (this.originalIndexResults.size == 0 && fuzzy) {
+            this.ensureFuzzy();
 			let fuzzyResults = new Set((this.fuzzy.get(cleanString(str)) || []).slice(0, this.limit).map(r => this.reverseMapping[r[1]]).reduce((acc, val) => acc.concat(val), []).slice(0, this.limit));
 			for (let idx of Array.from(fuzzyResults)) {
 				if (!s.has(this.list[idx].originalIndex)) {
@@ -459,28 +467,21 @@ class HightLightManager {
 }
 
 if (!isNode) {
-
-	var oldProto = AmqAwesomeplete.prototype;
 	var oldEvaluate = AmqAwesomeplete.prototype.evaluate;
-
-	AmqAwesomeplete = function(input, o) {
-		oldProto.constructor.apply(this, Array.from(arguments))
-		this.isAnimeAutocomplete = this._list.indexOf("Serial Experiments Lain") != -1;
-		if (this.isAnimeAutocomplete) this.preprocess();
-	}
-
-	AmqAwesomeplete.prototype = oldProto;
 
 	AmqAwesomeplete.prototype.preprocess = function () {
 		this.filterManager = new FilterManager(this._list.sort(this.sort), this.maxItems);
 		this.highLightManager = new HightLightManager(this);
 
         if (options.submitOnSelect) {
-            $(this.input).on("awesomplete-selectcomplete", (e) => {
-                quiz.answerInput.typingInput.submitAnswer();
-                amqdleGame.answerInput.submitAnswer();
-            });
-        }
+            $(this.input).on("awesomplete-selectcomplete", (e) => {				// only submit the game this input belongs to
+				if (this.input.id == 'apAnswerInputField') {
+					if (typeof amqdleGame !== "undefined") amqdleGame.answerInput.submitAnswer();
+				} else if (typeof quiz !== "undefined") {
+                    quiz.answerInput.typingInput.submitAnswer();
+				}
+			});
+		}
 		if ((options.allowRightLeftArrows || options.allowTab || this.index == -2)) {
 			$(this.input).on("keydown", (e) => {
                 if (this.index== -1){
@@ -523,6 +524,10 @@ if (!isNode) {
 	}
 
 	AmqAwesomeplete.prototype.evaluate = function () {
+        if (this.isAnimeAutocomplete === undefined) {
+			this.isAnimeAutocomplete = Array.isArray(this._list) && this._list.indexOf("Serial Experiments Lain") != -1;
+			if (this.isAnimeAutocomplete) this.preprocess();
+		}
 		if (this.isAnimeAutocomplete != true || options.enabled == false) return oldEvaluate.call(this);
         this.index = -3;
 		let suggestions = this.filterManager.filterBy(this.input.value, options.fuzzy.dropdown);
@@ -534,8 +539,7 @@ if (!isNode) {
 				else if (a.entrySetIndex < b.entrySetIndex) return -1;
 				else if (a.entrySetIndex > b.entrySetIndex) return 1;
 				return a.match.originalIndex < b.match.originalIndex ? -1 : 1;
-			}
-            else if (this.sort !== false) {
+			} else if (this.sort !== false) {
 			    if (a.match.originalIndex < b.match.originalIndex) return -1;
 			}
 
@@ -569,6 +573,9 @@ if (!isNode) {
 	};
 
 	//auto send incomplete answer
+    const QUIZ_INPUT_ID = 'qpAnswerInput';
+	const AMQDLE_INPUT_ID = 'apAnswerInputField';
+
 	const proto = typeof QuizTypeAnswerInput != 'undefined' ? QuizTypeAnswerInput.prototype : AmqAwesomeplete.prototype;
 	var oldSendAnswer = proto.submitAnswer;
     const hookAmqdle = setInterval(() => {
@@ -582,16 +589,29 @@ if (!isNode) {
         }
     }, 500);
 	proto.submitAnswer = function () {
-        submitFromDropdown(0);
-		oldSendAnswer.apply(this, Array.from(arguments));
-    }
-    function submitFromDropdown(autocompleteControllerNumber) {
-	    try{
-			var awesome = autoCompleteController.awesomepleteInstances[autocompleteControllerNumber];
-//			if((!keyStates.ctrl || keyStates.shift) && options.enabled && awesome && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim() && awesome.suggestions.slice(1).every(s => cleanString(s.value) != cleanString(awesome.input.value)) && (awesome.suggestions.length || (!options.fuzzy.dropdown && options.fuzzy.answer))) {
-			if((!keyStates.ctrl || keyStates.shift) && options.enabled && awesome && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim()) {
-                //awesome.input.value = awesome.suggestions.length ? awesome.suggestions[0].value : awesome.filterManager.filterBy(awesome.input.value, true)[0].originalStr;
-                awesome.input.value = awesome.suggestions.length ? awesome.suggestions[0].value : "";
+        submitFromDropdown(QUIZ_INPUT_ID);
+		return oldSendAnswer.apply(this, Array.from(arguments));
+	}
+
+	// amqdle answer input can be (re)created at any time, so keep checking that it is hooked
+	setInterval(() => {
+		const input = typeof amqdleGame !== "undefined" ? amqdleGame?.answerInput : null;
+		if (!input || typeof input.submitAnswer !== "function" || input.submitAnswer.amqAutocompleteHooked) return;
+
+		const oldAmqdleSend = input.submitAnswer;
+		input.submitAnswer = function () {
+			submitFromDropdown(AMQDLE_INPUT_ID);
+			return oldAmqdleSend.apply(this, arguments);
+		};
+		input.submitAnswer.amqAutocompleteHooked = true;
+	}, 500);
+
+	function submitFromDropdown(inputId) {
+		try {
+			var awesome = (autoCompleteController.awesomepleteInstances || []).find(a => a.input && a.input.id == inputId);
+
+			if (options.enabled && awesome && awesome.filterManager && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim()) {
+				awesome.input.value = awesome.suggestions.length ? awesome.suggestions[0].value : "";
 			}
             awesome.close();
 		} catch (ex) {
