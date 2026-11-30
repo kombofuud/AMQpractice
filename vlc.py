@@ -5,7 +5,7 @@ with open("vlcJson.json", 'r', encoding = 'utf8') as f:
     learning = json.load(f)
 
 with open("vlcList.m3u", "w", encoding = 'utf8') as f:
-    f.write("#EXTM3U\n#EXTVLCOPT:start-time=0\n")
+    f.write("#EXTM3U\n#PLAYLIST:AMQ Learning\n\n#EXTVLCOPT:start-time=0\n")
     with requests.Session() as session:
         for song in learning:
             try:
@@ -26,5 +26,5 @@ with open("vlcList.m3u", "w", encoding = 'utf8') as f:
             if not 200 <= status < 300:
                 print(f"errorCode: {status}, {song["songName"]} from {song["animeEnglishName"]} by {song["songArtist"]}")
                 continue
-            f.write(f"#EXTINF:-1, {song["songName"]} from {song["animeEnglishName"]} by {song["songArtist"]}\n")
-            f.write(f"{url}\n")
+            f.write(f"#EXTINF:-1,{song["songName"]}\n#EXTALB:{song["animeEnglishName"]}\n#EXTART:{song["songArtist"]}\n")
+            f.write(f"{url}\n\n")
