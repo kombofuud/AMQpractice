@@ -610,7 +610,7 @@ if (!isNode) {
 		try {
 			var awesome = (autoCompleteController.awesomepleteInstances || []).find(a => a.input && a.input.id == inputId);
 
-			if (options.enabled && awesome && awesome.filterManager && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim()) {
+			if (options.enabled && awesome && awesome.filterManager && awesome.input.value == awesome.filterManager.lastStr && awesome.suggestions && awesome.input.value.trim() && !keyStates.ctrl) {
 				awesome.input.value = awesome.suggestions.length ? awesome.suggestions[0].value : "";
 			}
             awesome.close();
