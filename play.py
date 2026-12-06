@@ -63,9 +63,6 @@ randomSongWeights = [0]*len(poolSongList)
 for i in range(len(randomSongList)):
     countdown = (randomSongList[i]["CountDown"] << 3 | randomSongList[i]["CountDown"] >> 29) & 0xFFFFFFFF
     countdown = (countdown ^ randomSongList[i]["annSongId"]) & 0xFFFFFFFF
-    if song["annSongId"] == 47579:
-        print(f"encrypted: {song["CountDown"]}")
-        print(f"decrypted: {countdown}")
     randomSongWeights[i] = (countdown <= 0)
 randomSongList = list(compress(randomSongList,randomSongWeights))
 songCount = len(randomSongList)
