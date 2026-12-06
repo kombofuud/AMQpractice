@@ -1021,6 +1021,7 @@ function normalizeCslSong(song) {
     let aniListId = song.aniListId ?? song.linked_ids?.anilist ?? song.siteIds?.aniListId ?? song.songInfo?.siteIds?.aniListId ?? null;
     let annSongId = song.annSongId ?? song.songInfo?.annSongId ?? null;
     let amqSongId = song.amqSongId ?? song.songInfo?.amqSongId ?? null;
+    let length = song.songLength ?? song.length ?? null;
 
     let audio = song.audio ?? song.videoUrl ?? song.urls?.catbox?.[0] ?? song.songInfo?.videoTargetMap?.catbox?.[0] ?? song.songInfo?.urlMap?.catbox?.[0] ?? song.LinkMp3 ?? "";
     let video480 = song.video480 ?? song.MQ ?? song.videoUrl ?? song.urls?.catbox?.[480] ?? song.songInfo?.videoTargetMap?.catbox?.[480] ?? song.songInfo?.urlMap?.catbox?.[480] ?? "";
@@ -1094,6 +1095,7 @@ function normalizeCslSong(song) {
         startPoint,
         annSongId: cslId(annSongId),
         amqSongId: cslId(amqSongId),
+        length,
         audio,
         video480,
         video720,
@@ -4554,7 +4556,7 @@ class CslAmqAdapter {
             songNumber: session.round, progressBarState: { length: session.config.guessTime, played: 0 },
             onLastSong: session.round === session.config.totalSongs, multipleChoiceNames: null
         });
-        if (session?.solo) {quiz.pauseButton.updateState(0); quiz.pauseButton.show();}
+        if (session?.solo) {quiz.pauseButton.updateState(0); quiz.pauseButton.show()}
     }
 
     // Let AMQ perform normal auto-submit and input disabling
