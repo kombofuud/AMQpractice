@@ -26,5 +26,5 @@ with open("vlcList.m3u", "w", encoding = 'utf8') as f:
             if not 200 <= status < 300:
                 print(f"errorCode: {status}, {song["songName"]} from {song["animeEnglishName"]} by {song["songArtist"]}")
                 continue
-            f.write(f"#EXTINF:-1,{song["animeEnglishName"].replace(",","‚")},{song["songName"]}__by__{song["songArtist"]}\n")
+            f.write(f"#EXTINF:-1,{song["animeEnglishName"].replace(",","‚").replace("-","–")} - {song["songName"]}__by__{song["songArtist"]}\n")
             f.write(f"{url}\n\n")
