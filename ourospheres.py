@@ -48,6 +48,8 @@ def legalList(colorIndices, colors):
                 legalList = [x for x in legalList if abs(x//5-colorIndices[i]//5) == abs(x%5-colorIndices[i]%5)]
             case 4:
                 legalList = [x for x in legalList if abs(x//5 - colorIndices[i]//5) + abs(x%5 - colorIndices[i]%5) == 1]
+            case 5:
+                legalList = [colorIndices[i]]
     return legalList
 
 def redCenterCombinations(colorIndices, colors):
@@ -149,8 +151,8 @@ def display(colorIndices, colors):
         else:
             myArray.append(round(EVs[j], 4))
             j+=1
-    if len(redSpots) == 1 and round(myArray[redSpots[0]],4) == round(max(EVs),4):
-        print(f"Max: \033[31m {redSpots[0]}\033[0m, {round(max(EVs),4)}")
+    if len(redSpots) == 1 and not isinstance(myArray[redSpots[0]], str) and round(myArray[redSpots[0]],4) == round(max(EVs),4):
+            print(f"Max: \033[31m {redSpots[0]}\033[0m, {round(max(EVs),4)}")
     else:
         print(f"Max: {myArray.index(round(max(EVs),4))}, {round(max(EVs),4)}")
         print(redCenterCombinations(colorIndices, colors))
@@ -161,4 +163,4 @@ def display(colorIndices, colors):
 #print(legalList([1,5,6],[4,4,3]))
 #print(redCenterCombinations([],[]))
 #print(squareExpectedValues([1,5,6],[4,4,3]))
-display([6,18],[3,3])
+display([6,5],[4,3])
